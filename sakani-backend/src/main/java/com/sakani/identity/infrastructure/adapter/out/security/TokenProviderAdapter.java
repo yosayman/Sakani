@@ -4,6 +4,7 @@ import com.sakani.identity.application.port.out.TokenProviderPort;
 import com.sakani.identity.domain.model.User;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -13,18 +14,24 @@ import java.util.Date;
 @Component
 public class TokenProviderAdapter implements TokenProviderPort {
 
-    // مفتاح سري لتوقيع التوكن (من الأفضل يكون فـ application.properties مستقبلاً)
-    private final String JWT_SECRET = "mySecretKeyForJwtSigningThatIsLongEnoughToAvoidAnyErrors123456789";
-    private final long JWT_EXPIRATION = 86400000; // يوم واحد بالمللي ثانية
+    private final String jwtSecret;
+    private final long jwtExpiration;
+
+    public TokenProviderAdapter(
+            @Value("${jwt.secret}") String jwtSecret,
+            @Value("${jwt.expiration:86400000}") long jwtExpiration) {
+        this.jwtSecret = jwtSecret;
+        this.jwtExpiration = jwtExpiration;
+    }
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(JWT_SECRET.getBytes(StandardCharsets.UTF_8));
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
     public String generateToken(User user) {
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + JWT_EXPIRATION);
+        Date expiryDate = new Date(now.getTime() + jwtExpiration);
 
         return Jwts.builder()
                 .subject(user.getEmail())
